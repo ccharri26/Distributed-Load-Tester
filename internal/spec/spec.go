@@ -16,7 +16,8 @@ type TestSpec struct {
 	Body            string            `json:"body,omitempty"`
 	Duration        Duration          `json:"duration"`
 	RPS             int               `json:"rps"`
-	NumberOfWorkers int               `json:"number_of_workers"`
+	Concurrency     int               `json:"concurrency"`
+	NumberOfWorkers int               `json:"workers"`
 }
 
 type Duration struct {
@@ -24,14 +25,15 @@ type Duration struct {
 }
 
 func (d Duration) MarshalJSON() ([]byte, error) {
-	type Alias Duration
+	/*type Alias Duration
 	return json.Marshal(&struct {
 		Duration string `json:"duration"`
 		*Alias
 	}{
 		Duration: d.String(),
 		Alias:    (*Alias)(&d),
-	})
+	}) */
+	return json.Marshal(d.String())
 }
 
 func (d *Duration) UnmarshalJSON(b []byte) error {
@@ -47,7 +49,8 @@ func (d *Duration) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
-func ParseSpec(data []byte) (*TestSpec, error) {
+// Parse decodes, normalizes, and validates a test specification.
+func Parse(data []byte) (*TestSpec, error) {
 	var s TestSpec
 	if err := json.Unmarshal(data, &s); err != nil {
 		return nil, fmt.Errorf("parsing spec: %w", err)
@@ -96,8 +99,12 @@ func (s TestSpec) Validate() error {
 		errs = append(errs, "rps must be positive")
 	}
 
+	if s.Concurrency <= 0 {
+		errs = append(errs, "concurrency must be positive")
+	}
+
 	if s.NumberOfWorkers <= 0 {
-		errs = append(errs, "number_of_workers must be positive")
+		errs = append(errs, "workers must be positive")
 	}
 
 	if len(errs) > 0 {
