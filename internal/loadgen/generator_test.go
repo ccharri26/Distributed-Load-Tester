@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ccharri26/Distributed-Load-Tester/internal/spec"
+	"github.com/ccharri26/Distributed-Load-Tester/internal/testplan"
 )
 
 // testServer wraps an httptest.Server with the handler and what the handler
@@ -53,7 +53,7 @@ func newTestServer(t *testing.T, status int) *testServer {
 func newGenerator(t *testing.T, srv *testServer, method string, headers map[string]string, body string) *Generator {
 	t.Helper()
 
-	return NewGenerator(spec.TestSpec{
+	return NewGenerator(testplan.Spec{
 		TargetURL: srv.URL,
 		Method:    method,
 		Headers:   headers,
@@ -148,7 +148,7 @@ func TestGeneratorSendRequest_NonSuccessStatus(t *testing.T) {
 func TestGeneratorSendRequest_InvalidURL(t *testing.T) {
 	// No server: the spec is built directly so http.NewRequestWithContext
 	// fails before any network call.
-	g := NewGenerator(spec.TestSpec{
+	g := NewGenerator(testplan.Spec{
 		TargetURL: "://not-a-url",
 		Method:    http.MethodGet,
 	}, http.DefaultClient)
@@ -180,7 +180,7 @@ func TestGeneratorSendRequest_ContextCanceled(t *testing.T) {
 
 func TestGeneratorSendRequest_TransportError(t *testing.T) {
 	wantErr := errors.New("connection failed")
-	g := NewGenerator(spec.TestSpec{
+	g := NewGenerator(testplan.Spec{
 		TargetURL: "http://example.test",
 		Method:    http.MethodGet,
 	}, &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
@@ -203,7 +203,7 @@ func TestGeneratorSendRequest_TransportError(t *testing.T) {
 
 func TestGeneratorSendRequest_ResponseBodyReadError(t *testing.T) {
 	wantErr := errors.New("body read failed")
-	g := NewGenerator(spec.TestSpec{
+	g := NewGenerator(testplan.Spec{
 		TargetURL: "http://example.test",
 		Method:    http.MethodGet,
 	}, &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
@@ -236,7 +236,7 @@ func TestGeneratorSendRequest_ContextTimeout(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Millisecond)
 	defer cancel()
 
-	g := NewGenerator(spec.TestSpec{
+	g := NewGenerator(testplan.Spec{
 		TargetURL: server.URL,
 		Method:    http.MethodGet,
 	}, server.Client())
@@ -260,33 +260,33 @@ func TestNewGenerator_NilClientPanics(t *testing.T) {
 		}
 	}()
 
-	NewGenerator(spec.TestSpec{}, nil)
+	NewGenerator(testplan.Spec{}, nil)
 }
 
 func TestGeneratorRunTest_InvalidSpec(t *testing.T) {
 	tests := []struct {
 		name     string
-		testSpec spec.TestSpec
+		testSpec testplan.Spec
 		wantErr  string
 	}{
 		{
 			name:     "zero RPS",
-			testSpec: spec.TestSpec{RPS: 0, Duration: spec.Duration{Duration: time.Second}},
+			testSpec: testplan.Spec{RPS: 0, Duration: testplan.Duration{Duration: time.Second}},
 			wantErr:  "RPS is invalid",
 		},
 		{
 			name:     "negative RPS",
-			testSpec: spec.TestSpec{RPS: -1, Duration: spec.Duration{Duration: time.Second}},
+			testSpec: testplan.Spec{RPS: -1, Duration: testplan.Duration{Duration: time.Second}},
 			wantErr:  "RPS is invalid",
 		},
 		{
 			name:     "zero duration",
-			testSpec: spec.TestSpec{RPS: 1, Duration: spec.Duration{}},
+			testSpec: testplan.Spec{RPS: 1, Duration: testplan.Duration{}},
 			wantErr:  "Duration is invalid",
 		},
 		{
 			name:     "negative duration",
-			testSpec: spec.TestSpec{RPS: 1, Duration: spec.Duration{Duration: -time.Second}},
+			testSpec: testplan.Spec{RPS: 1, Duration: testplan.Duration{Duration: -time.Second}},
 			wantErr:  "Duration is invalid",
 		},
 	}
@@ -313,11 +313,11 @@ func TestGeneratorRunTest_CompletesAndAggregatesRequests(t *testing.T) {
 	}))
 	defer server.Close()
 
-	g := NewGenerator(spec.TestSpec{
+	g := NewGenerator(testplan.Spec{
 		TargetURL: server.URL,
 		Method:    http.MethodGet,
 		RPS:       20,
-		Duration:  spec.Duration{Duration: 260 * time.Millisecond},
+		Duration:  testplan.Duration{Duration: 260 * time.Millisecond},
 	}, server.Client())
 
 	summary, err := g.RunTest(context.Background())
@@ -366,11 +366,11 @@ func TestGeneratorRunTest_CountsHTTPFailures(t *testing.T) {
 	}))
 	defer server.Close()
 
-	g := NewGenerator(spec.TestSpec{
+	g := NewGenerator(testplan.Spec{
 		TargetURL: server.URL,
 		Method:    http.MethodGet,
 		RPS:       20,
-		Duration:  spec.Duration{Duration: 220 * time.Millisecond},
+		Duration:  testplan.Duration{Duration: 220 * time.Millisecond},
 	}, server.Client())
 
 	summary, err := g.RunTest(context.Background())
@@ -397,11 +397,11 @@ func TestGeneratorRunTest_PreCanceledContext(t *testing.T) {
 	}))
 	defer server.Close()
 
-	g := NewGenerator(spec.TestSpec{
+	g := NewGenerator(testplan.Spec{
 		TargetURL: server.URL,
 		Method:    http.MethodGet,
 		RPS:       100,
-		Duration:  spec.Duration{Duration: time.Second},
+		Duration:  testplan.Duration{Duration: time.Second},
 	}, server.Client())
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
@@ -427,11 +427,11 @@ func TestGeneratorRunTest_CancellationCompletesInFlightRequests(t *testing.T) {
 	}))
 	defer server.Close()
 
-	g := NewGenerator(spec.TestSpec{
+	g := NewGenerator(testplan.Spec{
 		TargetURL: server.URL,
 		Method:    http.MethodGet,
 		RPS:       100,
-		Duration:  spec.Duration{Duration: 2 * time.Second},
+		Duration:  testplan.Duration{Duration: 2 * time.Second},
 	}, server.Client())
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -498,11 +498,11 @@ func TestGeneratorRunTest_RecordsResponsesCompletedAfterDeadlineAsLate(t *testin
 	}))
 	defer server.Close()
 
-	g := NewGenerator(spec.TestSpec{
+	g := NewGenerator(testplan.Spec{
 		TargetURL: server.URL,
 		Method:    http.MethodGet,
 		RPS:       50,
-		Duration:  spec.Duration{Duration: 80 * time.Millisecond},
+		Duration:  testplan.Duration{Duration: 80 * time.Millisecond},
 	}, server.Client())
 	resultCh := make(chan struct {
 		summary Summary

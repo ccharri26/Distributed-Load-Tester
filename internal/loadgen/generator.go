@@ -9,13 +9,13 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ccharri26/Distributed-Load-Tester/internal/spec"
+	"github.com/ccharri26/Distributed-Load-Tester/internal/testplan"
 )
 
 const numberOfRoutines = 10
 
 type Generator struct {
-	spec   spec.TestSpec
+	spec   testplan.Spec
 	client *http.Client
 }
 
@@ -26,7 +26,7 @@ type RequestResult struct {
 	Err        error
 }
 
-func NewGenerator(testSpec spec.TestSpec, testClient *http.Client) *Generator {
+func NewGenerator(testSpec testplan.Spec, testClient *http.Client) *Generator {
 	if testClient == nil {
 		panic("Invalid client passed into generator")
 	}
