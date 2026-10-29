@@ -9,12 +9,12 @@ import (
 	"time"
 
 	"github.com/ccharri26/Distributed-Load-Tester/internal/loadgen"
-	"github.com/ccharri26/Distributed-Load-Tester/internal/spec"
+	"github.com/ccharri26/Distributed-Load-Tester/internal/testplan"
 )
 
 func main() {
 	// read in test spec from env
-	var spec spec.TestSpec
+	var spec testplan.Spec
 
 	spec.ID = os.Getenv("SPEC_ID")
 	spec.TargetURL = os.Getenv("TARGET_URL")

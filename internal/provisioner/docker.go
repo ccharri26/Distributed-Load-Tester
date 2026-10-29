@@ -7,7 +7,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/ccharri26/Distributed-Load-Tester/internal/orchestrator"
+	"github.com/ccharri26/Distributed-Load-Tester/internal/testplan"
 
 	"github.com/moby/moby/api/pkg/stdcopy"
 	"github.com/moby/moby/api/types/container"
@@ -34,10 +34,10 @@ func NewDocker(workerImage string) (*DockerProvisioner, error) {
 	}, nil
 }
 
-func (p *DockerProvisioner) RunWorker(ctx context.Context, assignment orchestrator.WorkerAssignment) (result orchestrator.WorkerResult, err error) {
+func (p *DockerProvisioner) RunWorker(ctx context.Context, assignment testplan.WorkerAssignment) (result testplan.WorkerResult, err error) {
 	assignmentJSON, err := json.Marshal((assignment))
 	if err != nil {
-		return orchestrator.WorkerResult{}, fmt.Errorf("marhsal assignment: %w", err)
+		return testplan.WorkerResult{}, fmt.Errorf("marhsal assignment: %w", err)
 	}
 
 	// Creates container with the LOAD_TEST_ASSIGNMENT in env of container.
@@ -51,7 +51,7 @@ func (p *DockerProvisioner) RunWorker(ctx context.Context, assignment orchestrat
 	})
 
 	if err != nil {
-		return orchestrator.WorkerResult{}, fmt.Errorf("create worker %q: %w", assignment.WorkerID, err)
+		return testplan.WorkerResult{}, fmt.Errorf("create worker %q: %w", assignment.WorkerID, err)
 	}
 
 	defer func() {
@@ -70,7 +70,7 @@ func (p *DockerProvisioner) RunWorker(ctx context.Context, assignment orchestrat
 		created.ID,
 		client.ContainerStartOptions{},
 	); err != nil {
-		return orchestrator.WorkerResult{}, fmt.Errorf(
+		return testplan.WorkerResult{}, fmt.Errorf(
 			"start worker %q: %w",
 			assignment.WorkerID,
 			err,
@@ -88,7 +88,7 @@ func (p *DockerProvisioner) RunWorker(ctx context.Context, assignment orchestrat
 	select {
 	case err := <-wait.Error:
 		if err != nil {
-			return orchestrator.WorkerResult{}, fmt.Errorf(
+			return testplan.WorkerResult{}, fmt.Errorf(
 				"wait for worker %q: %w",
 				assignment.WorkerID,
 				err,
@@ -102,7 +102,7 @@ func (p *DockerProvisioner) RunWorker(ctx context.Context, assignment orchestrat
 	logs, err := p.client.ContainerLogs(ctx, created.ID, client.ContainerLogsOptions{ShowStdout: true, ShowStderr: true})
 
 	if err != nil {
-		return orchestrator.WorkerResult{}, fmt.Errorf("read worker %q logs: %w", assignment.WorkerID, err)
+		return testplan.WorkerResult{}, fmt.Errorf("read worker %q logs: %w", assignment.WorkerID, err)
 	}
 
 	defer func() {
@@ -113,7 +113,7 @@ func (p *DockerProvisioner) RunWorker(ctx context.Context, assignment orchestrat
 
 	var stdout, stderr bytes.Buffer
 	if _, err := stdcopy.StdCopy(&stdout, &stderr, logs); err != nil {
-		return orchestrator.WorkerResult{}, fmt.Errorf(
+		return testplan.WorkerResult{}, fmt.Errorf(
 			"copy worker %q logs: %w",
 			assignment.WorkerID,
 			err,
@@ -121,7 +121,7 @@ func (p *DockerProvisioner) RunWorker(ctx context.Context, assignment orchestrat
 	}
 
 	if statusCode != 0 {
-		return orchestrator.WorkerResult{}, fmt.Errorf(
+		return testplan.WorkerResult{}, fmt.Errorf(
 			"worker %q exited with status %d; stderr: %s; stdout: %s",
 			assignment.WorkerID,
 			statusCode,
@@ -131,7 +131,7 @@ func (p *DockerProvisioner) RunWorker(ctx context.Context, assignment orchestrat
 	}
 
 	if err := json.Unmarshal(stdout.Bytes(), &result); err != nil {
-		return orchestrator.WorkerResult{}, fmt.Errorf(
+		return testplan.WorkerResult{}, fmt.Errorf(
 			"decode worker %q result: %w; stderr: %s",
 			assignment.WorkerID,
 			err,

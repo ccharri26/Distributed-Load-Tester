@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ccharri26/Distributed-Load-Tester/internal/spec"
+	"github.com/ccharri26/Distributed-Load-Tester/internal/testplan"
 )
 
 func TestLoadTestSpec(t *testing.T) {
@@ -28,10 +28,10 @@ func TestLoadTestSpec(t *testing.T) {
 }
 
 func TestCreateWorkerAssignmentsSplitsRPSExactly(t *testing.T) {
-	testSpec := spec.TestSpec{
+	testSpec := testplan.Spec{
 		TargetURL:       "https://example.com",
 		Method:          "GET",
-		Duration:        spec.Duration{Duration: time.Second},
+		Duration:        testplan.Duration{Duration: time.Second},
 		RPS:             10,
 		Concurrency:     1,
 		NumberOfWorkers: 3,
@@ -59,12 +59,12 @@ type fakeProvisioner struct {
 
 func (f *fakeProvisioner) RunWorker(
 	_ context.Context,
-	assignment WorkerAssignment,
-) (WorkerResult, error) {
+	assignment testplan.WorkerAssignment,
+) (testplan.WorkerResult, error) {
 	f.started <- struct{}{}
 	<-f.release
 
-	return WorkerResult{
+	return testplan.WorkerResult{
 		WorkerID: assignment.WorkerID,
 	}, nil
 }
@@ -86,7 +86,7 @@ func TestRunStartsWorkersConcurrently(t *testing.T) {
 
 	done := make(chan struct{})
 	var (
-		results []WorkerResult
+		results []testplan.WorkerResult
 		err     error
 	)
 

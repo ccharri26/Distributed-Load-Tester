@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/ccharri26/Distributed-Load-Tester/internal/spec"
+	"github.com/ccharri26/Distributed-Load-Tester/internal/testplan"
 )
 
 func main() {
@@ -41,11 +41,11 @@ func main() {
 
 	flag.Parse()
 
-	testSpec := spec.TestSpec{
+	testSpec := testplan.Spec{
 		TargetURL:       *targetURL,
 		Method:          *method,
 		RPS:             *rps,
-		Duration:        spec.Duration{Duration: *duration},
+		Duration:        testplan.Duration{Duration: *duration},
 		NumberOfWorkers: *numberOfWorkers,
 	}
 

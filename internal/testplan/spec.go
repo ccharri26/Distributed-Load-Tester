@@ -1,4 +1,4 @@
-package spec
+package testplan
 
 import (
 	"encoding/json"
@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-type TestSpec struct {
+type Spec struct {
 	ID              string            `json:"id"`
 	TargetURL       string            `json:"target_url"`
 	Method          string            `json:"method"`
@@ -50,8 +50,8 @@ func (d *Duration) UnmarshalJSON(b []byte) error {
 }
 
 // Parse decodes, normalizes, and validates a test specification.
-func Parse(data []byte) (*TestSpec, error) {
-	var s TestSpec
+func Parse(data []byte) (*Spec, error) {
+	var s Spec
 	if err := json.Unmarshal(data, &s); err != nil {
 		return nil, fmt.Errorf("parsing spec: %w", err)
 	}
@@ -65,7 +65,7 @@ func Parse(data []byte) (*TestSpec, error) {
 	return &s, nil
 }
 
-func (s *TestSpec) ApplyDefaults() {
+func (s *Spec) ApplyDefaults() {
 	s.Method = strings.ToUpper(s.Method)
 
 	if s.Method == "" {
@@ -74,9 +74,12 @@ func (s *TestSpec) ApplyDefaults() {
 	if s.NumberOfWorkers == 0 {
 		s.NumberOfWorkers = 10
 	}
+	if s.Concurrency == 0 {
+		s.Concurrency = 10
+	}
 }
 
-func (s TestSpec) Validate() error {
+func (s Spec) Validate() error {
 	var errs []string
 
 	if s.TargetURL == "" {
