@@ -14,7 +14,6 @@ import (
 )
 
 func main() {
-	// read in test spec from env
 	workerAssignment, err := readAssignment()
 	if err != nil {
 		log.Fatal("Load testing worker assignment not")
@@ -34,7 +33,12 @@ func main() {
 		log.Fatal("Error while running load test")
 	}
 
-	res.OutputResults()
+	res.WorkerID = workerAssignment.WorkerID
+
+	if err := json.NewEncoder(os.Stdout).Encode(res); err != nil {
+		log.Printf("encoding worker results: %v", err)
+		os.Exit(1)
+	}
 }
 
 func readAssignment() (testplan.WorkerAssignment, error) {

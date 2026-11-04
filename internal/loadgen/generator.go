@@ -37,13 +37,13 @@ func NewGenerator(workerAssignment testplan.WorkerAssignment, testClient *http.C
 	}
 }
 
-func (g *Generator) RunTest(ctx context.Context) (Summary, error) {
+func (g *Generator) RunTest(ctx context.Context) (testplan.WorkerResult, error) {
 	if g.assignment.WorkerRPS <= 0 {
-		return Summary{}, errors.New("RPS is invalid")
+		return testplan.WorkerResult{}, errors.New("RPS is invalid")
 	}
 
 	if g.assignment.Duration <= 0 {
-		return Summary{}, errors.New("Duration is invalid")
+		return testplan.WorkerResult{}, errors.New("Duration is invalid")
 	}
 
 	collector := Collector{}
@@ -139,7 +139,7 @@ scheduleLoop:
 	<-collectorDone
 
 	collector.CompileResults()
-	return collector.summary, runErr
+	return collector.testResult, runErr
 }
 
 func (g *Generator) SendRequest(ctx context.Context) RequestResult {

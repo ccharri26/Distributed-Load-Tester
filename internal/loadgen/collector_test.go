@@ -20,11 +20,11 @@ func TestCollectorCompilesSuccessfulResults(t *testing.T) {
 		Duration: 300 * time.Millisecond,
 	})
 
-	// Act: calculate the summary from the recorded results.
+	// Act: calculate the testResult from the recorded results.
 	collector.CompileResults()
 
 	// Assert: verify the collector tracked the requests and latency correctly.
-	got := collector.summary
+	got := collector.testResult
 
 	if got.ScheduledRequests != 2 {
 		t.Errorf("ScheduledRequests = %d, want 2", got.ScheduledRequests)
@@ -72,7 +72,7 @@ func TestCollectorCompilesFailedResults(t *testing.T) {
 	collector.CompileResults()
 
 	// Assert
-	got := collector.summary
+	got := collector.testResult
 
 	if got.ScheduledRequests != 2 {
 		t.Errorf("ScheduledRequests = %d, want 2", got.ScheduledRequests)
@@ -129,7 +129,7 @@ func TestCollectorCompilesLatencyPercentiles(t *testing.T) {
 	collector.CompileResults()
 
 	// Assert: these values match the current index-based Percentile function.
-	got := collector.summary
+	got := collector.testResult
 	if got.P50 != float64(300*time.Millisecond) {
 		t.Errorf("P50 = %v, want 300ms", time.Duration(got.P50))
 	}
@@ -149,7 +149,7 @@ func TestEmptyCollectorCompilesWithoutLatencyMetrics(t *testing.T) {
 	collector.CompileResults()
 
 	// Assert: an empty collector should not panic or invent metrics.
-	got := collector.summary
+	got := collector.testResult
 	if got.CompletedRequests != 0 {
 		t.Errorf("CompletedRequests = %d, want 0", got.CompletedRequests)
 	}
@@ -185,7 +185,7 @@ func TestCollectorIgnoresNegativeDurations(t *testing.T) {
 
 	// Assert: the request still counts, but its negative duration is excluded
 	// from latency calculations.
-	got := collector.summary
+	got := collector.testResult
 	if got.CompletedRequests != 2 {
 		t.Errorf("CompletedRequests = %d, want 2", got.CompletedRequests)
 	}
@@ -225,7 +225,7 @@ func TestCollectorIncludesZeroDuration(t *testing.T) {
 	collector.CompileResults()
 
 	// Assert: zero is a valid non-negative duration and is included.
-	got := collector.summary
+	got := collector.testResult
 	if got.MinRequestDuration != 0 {
 		t.Errorf("MinRequestDuration = %v, want 0", got.MinRequestDuration)
 	}
@@ -248,14 +248,14 @@ func TestCollectorCompileResultsCanBeCalledMoreThanOnce(t *testing.T) {
 
 	// Act
 	collector.CompileResults()
-	firstSummary := collector.summary
+	firstResult := collector.testResult
 
 	collector.CompileResults()
-	secondSummary := collector.summary
+	secondResult := collector.testResult
 
-	// Assert: compiling again should not change the existing summary.
-	if firstSummary != secondSummary {
-		t.Errorf("summary changed after compiling twice: first = %+v, second = %+v", firstSummary, secondSummary)
+	// Assert: compiling again should not change the existing testResult.
+	if firstResult != secondResult {
+		t.Errorf("testResult changed after compiling twice: first = %+v, second = %+v", firstResult, secondResult)
 	}
 }
 
@@ -271,17 +271,17 @@ func TestCollectorRecordResultWithoutRecordStart(t *testing.T) {
 
 	// Assert: the result is still counted as completed, but no request is
 	// counted as scheduled or started.
-	if collector.summary.ScheduledRequests != 0 {
-		t.Errorf("ScheduledRequests = %d, want 0", collector.summary.ScheduledRequests)
+	if collector.testResult.ScheduledRequests != 0 {
+		t.Errorf("ScheduledRequests = %d, want 0", collector.testResult.ScheduledRequests)
 	}
-	if collector.summary.StartedRequests != 0 {
-		t.Errorf("StartedRequests = %d, want 0", collector.summary.StartedRequests)
+	if collector.testResult.StartedRequests != 0 {
+		t.Errorf("StartedRequests = %d, want 0", collector.testResult.StartedRequests)
 	}
-	if collector.summary.CompletedRequests != 0 {
-		t.Errorf("CompletedRequests = %d, want 0", collector.summary.CompletedRequests)
+	if collector.testResult.CompletedRequests != 0 {
+		t.Errorf("CompletedRequests = %d, want 0", collector.testResult.CompletedRequests)
 	}
-	if collector.summary.SuccessfulRequests != 0 {
-		t.Errorf("SuccessfulRequests = %d, want 0", collector.summary.SuccessfulRequests)
+	if collector.testResult.SuccessfulRequests != 0 {
+		t.Errorf("SuccessfulRequests = %d, want 0", collector.testResult.SuccessfulRequests)
 	}
 }
 
@@ -306,7 +306,7 @@ func TestCollectorHandlesLargeDurations(t *testing.T) {
 
 	// Assert: averaging two maximum durations should remain within the valid
 	// time.Duration range instead of overflowing during the sum.
-	if collector.summary.AverageRequestDuration != maxDuration {
-		t.Errorf("AverageRequestDuration = %v, want %v", collector.summary.AverageRequestDuration, maxDuration)
+	if collector.testResult.AverageRequestDuration != maxDuration {
+		t.Errorf("AverageRequestDuration = %v, want %v", collector.testResult.AverageRequestDuration, maxDuration)
 	}
 }

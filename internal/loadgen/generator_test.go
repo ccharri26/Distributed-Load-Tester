@@ -295,13 +295,13 @@ func TestGeneratorRunTest_InvalidSpec(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			g := NewGenerator(tc.testSpec, http.DefaultClient)
 
-			summary, err := g.RunTest(context.Background())
+			res, err := g.RunTest(context.Background())
 
 			if err == nil || err.Error() != tc.wantErr {
 				t.Fatalf("RunTest() error = %v, want %q", err, tc.wantErr)
 			}
-			if summary != (Summary{}) {
-				t.Errorf("RunTest() summary = %+v, want zero summary", summary)
+			if res != (testplan.WorkerResult{}) {
+				t.Errorf("RunTest() result = %+v, want zero result", res)
 			}
 		})
 	}
@@ -320,43 +320,43 @@ func TestGeneratorRunTest_CompletesAndAggregatesRequests(t *testing.T) {
 		Duration:  testplan.Duration{Duration: 260 * time.Millisecond}.Duration,
 	}, server.Client())
 
-	summary, err := g.RunTest(context.Background())
+	testResult, err := g.RunTest(context.Background())
 
 	if err != nil {
 		t.Fatalf("RunTest() error = %v, want nil", err)
 	}
-	if summary.ScheduledRequests == 0 {
+	if testResult.ScheduledRequests == 0 {
 		t.Fatal("ScheduledRequests = 0, want at least one scheduled request")
 	}
-	if summary.StartedRequests != summary.ScheduledRequests {
+	if testResult.StartedRequests != testResult.ScheduledRequests {
 		t.Errorf("StartedRequests = %d, want it to match ScheduledRequests = %d",
-			summary.StartedRequests, summary.ScheduledRequests)
+			testResult.StartedRequests, testResult.ScheduledRequests)
 	}
-	if summary.CompletedRequests != summary.StartedRequests {
+	if testResult.CompletedRequests != testResult.StartedRequests {
 		t.Errorf("CompletedRequests = %d, want it to match StartedRequests = %d",
-			summary.CompletedRequests, summary.StartedRequests)
+			testResult.CompletedRequests, testResult.StartedRequests)
 	}
-	if summary.LateCompletedRequests != 0 {
-		t.Errorf("LateCompletedRequests = %d, want 0 for prompt responses", summary.LateCompletedRequests)
+	if testResult.LateCompletedRequests != 0 {
+		t.Errorf("LateCompletedRequests = %d, want 0 for prompt responses", testResult.LateCompletedRequests)
 	}
-	if summary.SuccessfulRequests != summary.CompletedRequests {
+	if testResult.SuccessfulRequests != testResult.CompletedRequests {
 		t.Errorf("SuccessfulRequests = %d, want it to match CompletedRequests = %d",
-			summary.SuccessfulRequests, summary.CompletedRequests)
+			testResult.SuccessfulRequests, testResult.CompletedRequests)
 	}
-	if summary.FailedRequests != 0 {
-		t.Errorf("FailedRequests = %d, want 0", summary.FailedRequests)
+	if testResult.FailedRequests != 0 {
+		t.Errorf("FailedRequests = %d, want 0", testResult.FailedRequests)
 	}
-	if summary.MinRequestDuration < 0 ||
-		summary.AverageRequestDuration <= 0 ||
-		summary.MaxRequestDuration <= 0 ||
-		summary.MinRequestDuration > summary.AverageRequestDuration ||
-		summary.AverageRequestDuration > summary.MaxRequestDuration {
-		t.Errorf("request duration summary is empty or inconsistent: min=%v average=%v max=%v",
-			summary.MinRequestDuration, summary.AverageRequestDuration, summary.MaxRequestDuration)
+	if testResult.MinRequestDuration < 0 ||
+		testResult.AverageRequestDuration <= 0 ||
+		testResult.MaxRequestDuration <= 0 ||
+		testResult.MinRequestDuration > testResult.AverageRequestDuration ||
+		testResult.AverageRequestDuration > testResult.MaxRequestDuration {
+		t.Errorf("request duration testResult is empty or inconsistent: min=%v average=%v max=%v",
+			testResult.MinRequestDuration, testResult.AverageRequestDuration, testResult.MaxRequestDuration)
 	}
-	if summary.P50 < 0 || summary.P95 < summary.P50 || summary.P99 < summary.P95 {
+	if testResult.P50 < 0 || testResult.P95 < testResult.P50 || testResult.P99 < testResult.P95 {
 		t.Errorf("latency percentiles are inconsistent: P50=%v P95=%v P99=%v",
-			summary.P50, summary.P95, summary.P99)
+			testResult.P50, testResult.P95, testResult.P99)
 	}
 }
 
@@ -373,21 +373,21 @@ func TestGeneratorRunTest_CountsHTTPFailures(t *testing.T) {
 		Duration:  testplan.Duration{Duration: 220 * time.Millisecond}.Duration,
 	}, server.Client())
 
-	summary, err := g.RunTest(context.Background())
+	testResult, err := g.RunTest(context.Background())
 
 	if err != nil {
 		t.Fatalf("RunTest() error = %v, want nil", err)
 	}
-	if summary.CompletedRequests == 0 {
+	if testResult.CompletedRequests == 0 {
 		t.Fatal("CompletedRequests = 0, want at least one response")
 	}
-	if summary.SuccessfulRequests != 0 {
+	if testResult.SuccessfulRequests != 0 {
 		t.Errorf("SuccessfulRequests = %d, want 0 for HTTP %d responses",
-			summary.SuccessfulRequests, http.StatusServiceUnavailable)
+			testResult.SuccessfulRequests, http.StatusServiceUnavailable)
 	}
-	if summary.FailedRequests != summary.CompletedRequests {
+	if testResult.FailedRequests != testResult.CompletedRequests {
 		t.Errorf("FailedRequests = %d, want it to match CompletedRequests = %d",
-			summary.FailedRequests, summary.CompletedRequests)
+			testResult.FailedRequests, testResult.CompletedRequests)
 	}
 }
 
@@ -406,13 +406,13 @@ func TestGeneratorRunTest_PreCanceledContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	summary, err := g.RunTest(ctx)
+	testResult, err := g.RunTest(ctx)
 
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("RunTest() error = %v, want context.Canceled", err)
 	}
-	if summary != (Summary{}) {
-		t.Errorf("RunTest() summary = %+v, want zero summary", summary)
+	if testResult != (testplan.WorkerResult{}) {
+		t.Errorf("RunTest() testResult = %+v, want zero testResult", testResult)
 	}
 }
 
@@ -436,16 +436,16 @@ func TestGeneratorRunTest_CancellationCompletesInFlightRequests(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	resultCh := make(chan struct {
-		summary Summary
-		err     error
+		testResult testplan.WorkerResult
+		err        error
 	}, 1)
 
 	go func() {
-		summary, err := g.RunTest(ctx)
+		testResult, err := g.RunTest(ctx)
 		resultCh <- struct {
-			summary Summary
-			err     error
-		}{summary: summary, err: err}
+			testResult testplan.WorkerResult
+			err        error
+		}{testResult: testResult, err: err}
 	}()
 
 	select {
@@ -457,8 +457,8 @@ func TestGeneratorRunTest_CancellationCompletesInFlightRequests(t *testing.T) {
 	cancel()
 
 	var result struct {
-		summary Summary
-		err     error
+		testResult testplan.WorkerResult
+		err        error
 	}
 	select {
 	case result = <-resultCh:
@@ -469,19 +469,19 @@ func TestGeneratorRunTest_CancellationCompletesInFlightRequests(t *testing.T) {
 	if !errors.Is(result.err, context.Canceled) {
 		t.Errorf("RunTest() error = %v, want context.Canceled", result.err)
 	}
-	if result.summary.StartedRequests == 0 {
+	if result.testResult.StartedRequests == 0 {
 		t.Fatal("StartedRequests = 0, want an in-flight request")
 	}
-	if result.summary.CompletedRequests != result.summary.StartedRequests {
+	if result.testResult.CompletedRequests != result.testResult.StartedRequests {
 		t.Errorf("CompletedRequests = %d, want all %d started requests to complete",
-			result.summary.CompletedRequests, result.summary.StartedRequests)
+			result.testResult.CompletedRequests, result.testResult.StartedRequests)
 	}
-	if result.summary.FailedRequests != result.summary.CompletedRequests {
+	if result.testResult.FailedRequests != result.testResult.CompletedRequests {
 		t.Errorf("FailedRequests = %d, want all canceled requests (%d) to fail",
-			result.summary.FailedRequests, result.summary.CompletedRequests)
+			result.testResult.FailedRequests, result.testResult.CompletedRequests)
 	}
-	if result.summary.SuccessfulRequests != 0 || result.summary.LateCompletedRequests != 0 {
-		t.Errorf("canceled test has unexpected success/late counts: %+v", result.summary)
+	if result.testResult.SuccessfulRequests != 0 || result.testResult.LateCompletedRequests != 0 {
+		t.Errorf("canceled test has unexpected success/late counts: %+v", result.testResult)
 	}
 }
 
@@ -505,16 +505,16 @@ func TestGeneratorRunTest_RecordsResponsesCompletedAfterDeadlineAsLate(t *testin
 		Duration:  testplan.Duration{Duration: 80 * time.Millisecond}.Duration,
 	}, server.Client())
 	resultCh := make(chan struct {
-		summary Summary
-		err     error
+		testResult testplan.WorkerResult
+		err        error
 	}, 1)
 
 	go func() {
-		summary, err := g.RunTest(context.Background())
+		testResult, err := g.RunTest(context.Background())
 		resultCh <- struct {
-			summary Summary
-			err     error
-		}{summary: summary, err: err}
+			testResult testplan.WorkerResult
+			err        error
+		}{testResult: testResult, err: err}
 	}()
 
 	select {
@@ -527,8 +527,8 @@ func TestGeneratorRunTest_RecordsResponsesCompletedAfterDeadlineAsLate(t *testin
 	close(releaseRequests)
 
 	var result struct {
-		summary Summary
-		err     error
+		testResult testplan.WorkerResult
+		err        error
 	}
 	select {
 	case result = <-resultCh:
@@ -539,26 +539,26 @@ func TestGeneratorRunTest_RecordsResponsesCompletedAfterDeadlineAsLate(t *testin
 	if result.err != nil {
 		t.Fatalf("RunTest() error = %v, want nil", result.err)
 	}
-	if result.summary.ScheduledRequests == 0 {
+	if result.testResult.ScheduledRequests == 0 {
 		t.Fatal("ScheduledRequests = 0, want at least one scheduled request")
 	}
-	if result.summary.LateCompletedRequests == 0 {
+	if result.testResult.LateCompletedRequests == 0 {
 		t.Fatalf("LateCompletedRequests = 0, want delayed responses to be counted as late: %+v",
-			result.summary)
+			result.testResult)
 	}
-	if result.summary.CompletedRequests != 0 {
+	if result.testResult.CompletedRequests != 0 {
 		t.Errorf("CompletedRequests = %d, want 0 because every response arrived after the deadline",
-			result.summary.CompletedRequests)
+			result.testResult.CompletedRequests)
 	}
-	if result.summary.SuccessfulRequests != result.summary.LateCompletedRequests {
+	if result.testResult.SuccessfulRequests != result.testResult.LateCompletedRequests {
 		t.Errorf("SuccessfulRequests = %d, want all late 200 responses (%d) to count as successful",
-			result.summary.SuccessfulRequests, result.summary.LateCompletedRequests)
+			result.testResult.SuccessfulRequests, result.testResult.LateCompletedRequests)
 	}
-	if result.summary.MinRequestDuration != 0 ||
-		result.summary.MaxRequestDuration != 0 ||
-		result.summary.AverageRequestDuration != 0 ||
-		result.summary.P50 != 0 || result.summary.P95 != 0 || result.summary.P99 != 0 {
-		t.Errorf("late responses should not contribute to latency metrics: %+v", result.summary)
+	if result.testResult.MinRequestDuration != 0 ||
+		result.testResult.MaxRequestDuration != 0 ||
+		result.testResult.AverageRequestDuration != 0 ||
+		result.testResult.P50 != 0 || result.testResult.P95 != 0 || result.testResult.P99 != 0 {
+		t.Errorf("late responses should not contribute to latency metrics: %+v", result.testResult)
 	}
 }
 

@@ -4,36 +4,38 @@ import (
 	"slices"
 	"sync"
 	"time"
+
+	"github.com/ccharri26/Distributed-Load-Tester/internal/testplan"
 )
 
 type Collector struct {
-	mutex     sync.Mutex
-	summary   Summary
-	durations []time.Duration
+	mutex      sync.Mutex
+	testResult testplan.WorkerResult
+	durations  []time.Duration
 }
 
 func (c *Collector) RecordStart() {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 
-	c.summary.StartedRequests++
-	c.summary.ScheduledRequests++
+	c.testResult.StartedRequests++
+	c.testResult.ScheduledRequests++
 }
 
 func (c *Collector) RecordResult(result RequestResult) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 
-	if c.summary.StartedRequests == 0 {
+	if c.testResult.StartedRequests == 0 {
 		return
 	}
 
-	c.summary.CompletedRequests++
+	c.testResult.CompletedRequests++
 
 	if result.Success {
-		c.summary.SuccessfulRequests++
+		c.testResult.SuccessfulRequests++
 	} else {
-		c.summary.FailedRequests++
+		c.testResult.FailedRequests++
 	}
 
 	if result.Duration >= 0 {
@@ -45,16 +47,16 @@ func (c *Collector) RecordLateResult(result RequestResult) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 
-	if c.summary.StartedRequests == 0 {
+	if c.testResult.StartedRequests == 0 {
 		return
 	}
 
-	c.summary.LateCompletedRequests++
+	c.testResult.LateCompletedRequests++
 
 	if result.Success {
-		c.summary.SuccessfulRequests++
+		c.testResult.SuccessfulRequests++
 	} else {
-		c.summary.FailedRequests++
+		c.testResult.FailedRequests++
 	}
 }
 
@@ -68,19 +70,19 @@ func (c *Collector) CompileResults() {
 	}
 
 	slices.Sort(c.durations)
-	c.summary.MinRequestDuration = c.durations[0]
-	c.summary.MaxRequestDuration = c.durations[len(c.durations)-1]
+	c.testResult.MinRequestDuration = c.durations[0]
+	c.testResult.MaxRequestDuration = c.durations[len(c.durations)-1]
 
 	average := c.durations[0]
 	for i := 1; i < len(c.durations); i++ {
 		count := time.Duration(i + 1)
 		average += (c.durations[i] - average) / count
 	}
-	c.summary.AverageRequestDuration = average
+	c.testResult.AverageRequestDuration = average
 
-	c.summary.P50 = Percentile(c.durations, 50)
-	c.summary.P95 = Percentile(c.durations, 95)
-	c.summary.P99 = Percentile(c.durations, 99)
+	c.testResult.P50 = Percentile(c.durations, 50)
+	c.testResult.P95 = Percentile(c.durations, 95)
+	c.testResult.P99 = Percentile(c.durations, 99)
 }
 
 func Percentile(durations []time.Duration, p float64) float64 {
