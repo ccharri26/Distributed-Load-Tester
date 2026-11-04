@@ -14,13 +14,12 @@ import (
 
 func main() {
 	// read in test spec from env
-	var spec testplan.Spec
-
-	spec.ID = os.Getenv("SPEC_ID")
-	spec.TargetURL = os.Getenv("TARGET_URL")
-	spec.Method = os.Getenv("METHOD")
+	var workerAssignment testplan.WorkerAssignment
+	workerAssignment.WorkerID = os.Getenv("WORKER_ID")
+	workerAssignment.TargetUrl = os.Getenv("TARGET_URL")
+	workerAssignment.Method = os.Getenv("METHOD")
 	//spec.Headers = os.Getenv("HEADERS")
-	spec.Body = os.Getenv("BODY")
+	workerAssignment.Body = os.Getenv("BODY")
 	//testDuration, err := time.ParseDuration(os.Getenv("DURATION"))
 	//if err != nil {
 	//	fmt.Println("Failed to parse test duration")
@@ -31,13 +30,13 @@ func main() {
 	if err != nil {
 		log.Fatal("Failed to parse RPS")
 	}
-	spec.RPS = rps
+	workerAssignment.WorkerRPS = rps
 
 	client := &http.Client{
 		Timeout: 10 * time.Second,
 	}
 
-	generator := loadgen.NewGenerator(spec, client)
+	generator := loadgen.NewGenerator(workerAssignment, client)
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()

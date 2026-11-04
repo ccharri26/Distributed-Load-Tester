@@ -53,8 +53,8 @@ func newTestServer(t *testing.T, status int) *testServer {
 func newGenerator(t *testing.T, srv *testServer, method string, headers map[string]string, body string) *Generator {
 	t.Helper()
 
-	return NewGenerator(testplan.Spec{
-		TargetURL: srv.URL,
+	return NewGenerator(testplan.WorkerAssignment{
+		TargetUrl: srv.URL,
 		Method:    method,
 		Headers:   headers,
 		Body:      body,
@@ -148,8 +148,8 @@ func TestGeneratorSendRequest_NonSuccessStatus(t *testing.T) {
 func TestGeneratorSendRequest_InvalidURL(t *testing.T) {
 	// No server: the spec is built directly so http.NewRequestWithContext
 	// fails before any network call.
-	g := NewGenerator(testplan.Spec{
-		TargetURL: "://not-a-url",
+	g := NewGenerator(testplan.WorkerAssignment{
+		TargetUrl: "://not-a-url",
 		Method:    http.MethodGet,
 	}, http.DefaultClient)
 
@@ -180,8 +180,8 @@ func TestGeneratorSendRequest_ContextCanceled(t *testing.T) {
 
 func TestGeneratorSendRequest_TransportError(t *testing.T) {
 	wantErr := errors.New("connection failed")
-	g := NewGenerator(testplan.Spec{
-		TargetURL: "http://example.test",
+	g := NewGenerator(testplan.WorkerAssignment{
+		TargetUrl: "http://example.test",
 		Method:    http.MethodGet,
 	}, &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
 		return nil, wantErr
@@ -203,8 +203,8 @@ func TestGeneratorSendRequest_TransportError(t *testing.T) {
 
 func TestGeneratorSendRequest_ResponseBodyReadError(t *testing.T) {
 	wantErr := errors.New("body read failed")
-	g := NewGenerator(testplan.Spec{
-		TargetURL: "http://example.test",
+	g := NewGenerator(testplan.WorkerAssignment{
+		TargetUrl: "http://example.test",
 		Method:    http.MethodGet,
 	}, &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
 		return &http.Response{
@@ -236,8 +236,8 @@ func TestGeneratorSendRequest_ContextTimeout(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Millisecond)
 	defer cancel()
 
-	g := NewGenerator(testplan.Spec{
-		TargetURL: server.URL,
+	g := NewGenerator(testplan.WorkerAssignment{
+		TargetUrl: server.URL,
 		Method:    http.MethodGet,
 	}, server.Client())
 	result := g.SendRequest(ctx)
@@ -260,33 +260,33 @@ func TestNewGenerator_NilClientPanics(t *testing.T) {
 		}
 	}()
 
-	NewGenerator(testplan.Spec{}, nil)
+	NewGenerator(testplan.WorkerAssignment{}, nil)
 }
 
 func TestGeneratorRunTest_InvalidSpec(t *testing.T) {
 	tests := []struct {
 		name     string
-		testSpec testplan.Spec
+		testSpec testplan.WorkerAssignment
 		wantErr  string
 	}{
 		{
 			name:     "zero RPS",
-			testSpec: testplan.Spec{RPS: 0, Duration: testplan.Duration{Duration: time.Second}},
+			testSpec: testplan.WorkerAssignment{WorkerRPS: 0, Duration: time.Second},
 			wantErr:  "RPS is invalid",
 		},
 		{
 			name:     "negative RPS",
-			testSpec: testplan.Spec{RPS: -1, Duration: testplan.Duration{Duration: time.Second}},
+			testSpec: testplan.WorkerAssignment{WorkerRPS: -1, Duration: time.Second},
 			wantErr:  "RPS is invalid",
 		},
 		{
 			name:     "zero duration",
-			testSpec: testplan.Spec{RPS: 1, Duration: testplan.Duration{}},
+			testSpec: testplan.WorkerAssignment{WorkerRPS: 1, Duration: testplan.Duration{}.Duration},
 			wantErr:  "Duration is invalid",
 		},
 		{
 			name:     "negative duration",
-			testSpec: testplan.Spec{RPS: 1, Duration: testplan.Duration{Duration: -time.Second}},
+			testSpec: testplan.WorkerAssignment{WorkerRPS: 1, Duration: testplan.Duration{Duration: -time.Second}.Duration},
 			wantErr:  "Duration is invalid",
 		},
 	}
@@ -313,11 +313,11 @@ func TestGeneratorRunTest_CompletesAndAggregatesRequests(t *testing.T) {
 	}))
 	defer server.Close()
 
-	g := NewGenerator(testplan.Spec{
-		TargetURL: server.URL,
+	g := NewGenerator(testplan.WorkerAssignment{
+		TargetUrl: server.URL,
 		Method:    http.MethodGet,
-		RPS:       20,
-		Duration:  testplan.Duration{Duration: 260 * time.Millisecond},
+		WorkerRPS: 20,
+		Duration:  testplan.Duration{Duration: 260 * time.Millisecond}.Duration,
 	}, server.Client())
 
 	summary, err := g.RunTest(context.Background())
@@ -366,11 +366,11 @@ func TestGeneratorRunTest_CountsHTTPFailures(t *testing.T) {
 	}))
 	defer server.Close()
 
-	g := NewGenerator(testplan.Spec{
-		TargetURL: server.URL,
+	g := NewGenerator(testplan.WorkerAssignment{
+		TargetUrl: server.URL,
 		Method:    http.MethodGet,
-		RPS:       20,
-		Duration:  testplan.Duration{Duration: 220 * time.Millisecond},
+		WorkerRPS: 20,
+		Duration:  testplan.Duration{Duration: 220 * time.Millisecond}.Duration,
 	}, server.Client())
 
 	summary, err := g.RunTest(context.Background())
@@ -397,11 +397,11 @@ func TestGeneratorRunTest_PreCanceledContext(t *testing.T) {
 	}))
 	defer server.Close()
 
-	g := NewGenerator(testplan.Spec{
-		TargetURL: server.URL,
+	g := NewGenerator(testplan.WorkerAssignment{
+		TargetUrl: server.URL,
 		Method:    http.MethodGet,
-		RPS:       100,
-		Duration:  testplan.Duration{Duration: time.Second},
+		WorkerRPS: 100,
+		Duration:  testplan.Duration{Duration: time.Second}.Duration,
 	}, server.Client())
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
@@ -427,11 +427,11 @@ func TestGeneratorRunTest_CancellationCompletesInFlightRequests(t *testing.T) {
 	}))
 	defer server.Close()
 
-	g := NewGenerator(testplan.Spec{
-		TargetURL: server.URL,
+	g := NewGenerator(testplan.WorkerAssignment{
+		TargetUrl: server.URL,
 		Method:    http.MethodGet,
-		RPS:       100,
-		Duration:  testplan.Duration{Duration: 2 * time.Second},
+		WorkerRPS: 100,
+		Duration:  testplan.Duration{Duration: 2 * time.Second}.Duration,
 	}, server.Client())
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -498,11 +498,11 @@ func TestGeneratorRunTest_RecordsResponsesCompletedAfterDeadlineAsLate(t *testin
 	}))
 	defer server.Close()
 
-	g := NewGenerator(testplan.Spec{
-		TargetURL: server.URL,
+	g := NewGenerator(testplan.WorkerAssignment{
+		TargetUrl: server.URL,
 		Method:    http.MethodGet,
-		RPS:       50,
-		Duration:  testplan.Duration{Duration: 80 * time.Millisecond},
+		WorkerRPS: 50,
+		Duration:  testplan.Duration{Duration: 80 * time.Millisecond}.Duration,
 	}, server.Client())
 	resultCh := make(chan struct {
 		summary Summary

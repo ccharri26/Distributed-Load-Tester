@@ -15,8 +15,8 @@ import (
 const numberOfRoutines = 10
 
 type Generator struct {
-	spec   testplan.Spec
-	client *http.Client
+	assignment testplan.WorkerAssignment
+	client     *http.Client
 }
 
 type RequestResult struct {
@@ -26,38 +26,38 @@ type RequestResult struct {
 	Err        error
 }
 
-func NewGenerator(testSpec testplan.Spec, testClient *http.Client) *Generator {
+func NewGenerator(workerAssignment testplan.WorkerAssignment, testClient *http.Client) *Generator {
 	if testClient == nil {
 		panic("Invalid client passed into generator")
 	}
 
 	return &Generator{
-		spec:   testSpec,
-		client: testClient,
+		assignment: workerAssignment,
+		client:     testClient,
 	}
 }
 
 func (g *Generator) RunTest(ctx context.Context) (Summary, error) {
-	if g.spec.RPS <= 0 {
+	if g.assignment.WorkerRPS <= 0 {
 		return Summary{}, errors.New("RPS is invalid")
 	}
 
-	if g.spec.Duration.Duration <= 0 {
+	if g.assignment.Duration <= 0 {
 		return Summary{}, errors.New("Duration is invalid")
 	}
 
 	collector := Collector{}
 
-	interval := (1 * time.Second) / time.Duration(g.spec.RPS)
+	interval := (1 * time.Second) / time.Duration(g.assignment.WorkerRPS)
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 
-	deadlineAt := time.Now().Add(g.spec.Duration.Duration)
-	deadline := time.NewTimer(g.spec.Duration.Duration)
+	deadlineAt := time.Now().Add(g.assignment.Duration)
+	deadline := time.NewTimer(g.assignment.Duration)
 
 	var wg sync.WaitGroup
 
-	maxJobs := int(g.spec.Duration.Duration/interval) + 1
+	maxJobs := int(g.assignment.Duration/interval) + 1
 	jobs := make(chan struct{}, maxJobs)
 
 	results := make(chan RequestResult)
@@ -143,7 +143,7 @@ scheduleLoop:
 }
 
 func (g *Generator) SendRequest(ctx context.Context) RequestResult {
-	req, err := http.NewRequestWithContext(ctx, g.spec.Method, g.spec.TargetURL, strings.NewReader(g.spec.Body))
+	req, err := http.NewRequestWithContext(ctx, g.assignment.Method, g.assignment.TargetUrl, strings.NewReader(g.assignment.Body))
 	if err != nil {
 		return RequestResult{
 			Success:  false,
@@ -152,7 +152,7 @@ func (g *Generator) SendRequest(ctx context.Context) RequestResult {
 		}
 	}
 
-	for key, value := range g.spec.Headers {
+	for key, value := range g.assignment.Headers {
 		req.Header.Set(key, value)
 	}
 
