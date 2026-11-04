@@ -2,10 +2,11 @@ package main
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
-	"strconv"
 	"time"
 
 	"github.com/ccharri26/Distributed-Load-Tester/internal/loadgen"
@@ -14,23 +15,10 @@ import (
 
 func main() {
 	// read in test spec from env
-	var workerAssignment testplan.WorkerAssignment
-	workerAssignment.WorkerID = os.Getenv("WORKER_ID")
-	workerAssignment.TargetUrl = os.Getenv("TARGET_URL")
-	workerAssignment.Method = os.Getenv("METHOD")
-	//spec.Headers = os.Getenv("HEADERS")
-	workerAssignment.Body = os.Getenv("BODY")
-	//testDuration, err := time.ParseDuration(os.Getenv("DURATION"))
-	//if err != nil {
-	//	fmt.Println("Failed to parse test duration")
-	//}
-
-	rpsString := os.Getenv("RPS")
-	rps, err := strconv.Atoi(rpsString)
+	workerAssignment, err := readAssignment()
 	if err != nil {
-		log.Fatal("Failed to parse RPS")
+		log.Fatal("Load testing worker assignment not")
 	}
-	workerAssignment.WorkerRPS = rps
 
 	client := &http.Client{
 		Timeout: 10 * time.Second,
@@ -47,4 +35,35 @@ func main() {
 	}
 
 	res.OutputResults()
+}
+
+func readAssignment() (testplan.WorkerAssignment, error) {
+	var assignment testplan.WorkerAssignment
+
+	rawAssignment, exists := os.LookupEnv("LOAD_TEST_ASSIGNMENT")
+	if !exists || rawAssignment == "" {
+		return assignment, fmt.Errorf("LOAD_TEST_ASSIGNMENT is required")
+	}
+
+	if err := json.Unmarshal([]byte(rawAssignment), &assignment); err != nil {
+		return assignment, fmt.Errorf("failed to unmarshal assignment: %w", err)
+	}
+
+	if assignment.WorkerID == "" {
+		return assignment, fmt.Errorf("worker_id is required")
+	}
+
+	if assignment.TargetUrl == "" {
+		return assignment, fmt.Errorf("Target url is required")
+	}
+
+	if assignment.WorkerRPS <= 0 {
+		return assignment, fmt.Errorf("Worker RPS must be positive")
+	}
+
+	if assignment.Duration <= 0 {
+		return assignment, fmt.Errorf("Duration must be positive")
+	}
+
+	return assignment, nil
 }
