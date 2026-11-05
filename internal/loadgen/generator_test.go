@@ -314,10 +314,11 @@ func TestGeneratorRunTest_CompletesAndAggregatesRequests(t *testing.T) {
 	defer server.Close()
 
 	g := NewGenerator(testplan.WorkerAssignment{
-		TargetUrl: server.URL,
-		Method:    http.MethodGet,
-		WorkerRPS: 20,
-		Duration:  testplan.Duration{Duration: 260 * time.Millisecond}.Duration,
+		TargetUrl:   server.URL,
+		Method:      http.MethodGet,
+		WorkerRPS:   20,
+		Duration:    testplan.Duration{Duration: 260 * time.Millisecond}.Duration,
+		Concurrency: 20,
 	}, server.Client())
 
 	testResult, err := g.RunTest(context.Background())
@@ -367,10 +368,11 @@ func TestGeneratorRunTest_CountsHTTPFailures(t *testing.T) {
 	defer server.Close()
 
 	g := NewGenerator(testplan.WorkerAssignment{
-		TargetUrl: server.URL,
-		Method:    http.MethodGet,
-		WorkerRPS: 20,
-		Duration:  testplan.Duration{Duration: 220 * time.Millisecond}.Duration,
+		TargetUrl:   server.URL,
+		Method:      http.MethodGet,
+		WorkerRPS:   20,
+		Duration:    testplan.Duration{Duration: 220 * time.Millisecond}.Duration,
+		Concurrency: 20,
 	}, server.Client())
 
 	testResult, err := g.RunTest(context.Background())
@@ -398,10 +400,11 @@ func TestGeneratorRunTest_PreCanceledContext(t *testing.T) {
 	defer server.Close()
 
 	g := NewGenerator(testplan.WorkerAssignment{
-		TargetUrl: server.URL,
-		Method:    http.MethodGet,
-		WorkerRPS: 100,
-		Duration:  testplan.Duration{Duration: time.Second}.Duration,
+		TargetUrl:   server.URL,
+		Method:      http.MethodGet,
+		WorkerRPS:   100,
+		Duration:    testplan.Duration{Duration: time.Second}.Duration,
+		Concurrency: 20,
 	}, server.Client())
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
@@ -428,10 +431,11 @@ func TestGeneratorRunTest_CancellationCompletesInFlightRequests(t *testing.T) {
 	defer server.Close()
 
 	g := NewGenerator(testplan.WorkerAssignment{
-		TargetUrl: server.URL,
-		Method:    http.MethodGet,
-		WorkerRPS: 100,
-		Duration:  testplan.Duration{Duration: 2 * time.Second}.Duration,
+		TargetUrl:   server.URL,
+		Method:      http.MethodGet,
+		WorkerRPS:   100,
+		Duration:    testplan.Duration{Duration: 2 * time.Second}.Duration,
+		Concurrency: 20,
 	}, server.Client())
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -499,10 +503,11 @@ func TestGeneratorRunTest_RecordsResponsesCompletedAfterDeadlineAsLate(t *testin
 	defer server.Close()
 
 	g := NewGenerator(testplan.WorkerAssignment{
-		TargetUrl: server.URL,
-		Method:    http.MethodGet,
-		WorkerRPS: 50,
-		Duration:  testplan.Duration{Duration: 80 * time.Millisecond}.Duration,
+		TargetUrl:   server.URL,
+		Method:      http.MethodGet,
+		WorkerRPS:   50,
+		Duration:    testplan.Duration{Duration: 80 * time.Millisecond}.Duration,
+		Concurrency: 20,
 	}, server.Client())
 	resultCh := make(chan struct {
 		testResult testplan.WorkerResult

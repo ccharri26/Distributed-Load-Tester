@@ -16,7 +16,7 @@ import (
 func main() {
 	workerAssignment, err := readAssignment()
 	if err != nil {
-		log.Fatal("Load testing worker assignment not")
+		log.Fatalf("Load testing worker assignment not: %v", err)
 	}
 
 	client := &http.Client{
@@ -30,7 +30,7 @@ func main() {
 
 	res, err := generator.RunTest(ctx)
 	if err != nil {
-		log.Fatal("Error while running load test")
+		log.Fatalf("Error while running load test: %v", err)
 	}
 
 	res.WorkerID = workerAssignment.WorkerID

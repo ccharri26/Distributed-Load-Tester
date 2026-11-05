@@ -44,6 +44,10 @@ func (g *Generator) RunTest(ctx context.Context) (testplan.WorkerResult, error) 
 		return testplan.WorkerResult{}, errors.New("Duration is invalid")
 	}
 
+	if g.assignment.Concurrency <= 0 {
+		return testplan.WorkerResult{}, errors.New("Concurrency is invalid")
+	}
+
 	collector := Collector{}
 
 	interval := (1 * time.Second) / time.Duration(g.assignment.WorkerRPS)
