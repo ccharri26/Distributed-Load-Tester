@@ -12,8 +12,6 @@ import (
 	"github.com/ccharri26/Distributed-Load-Tester/internal/testplan"
 )
 
-const numberOfRoutines = 10
-
 type Generator struct {
 	assignment testplan.WorkerAssignment
 	client     *http.Client
@@ -75,7 +73,7 @@ func (g *Generator) RunTest(ctx context.Context) (testplan.WorkerResult, error) 
 		}
 	}()
 
-	for i := 0; i < numberOfRoutines; i++ {
+	for i := 0; i < g.assignment.Concurrency; i++ {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
