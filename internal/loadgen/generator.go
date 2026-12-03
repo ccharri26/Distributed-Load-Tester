@@ -41,11 +41,11 @@ func (g *Generator) RunTest(ctx context.Context) (testplan.WorkerResult, error) 
 	}
 
 	if g.assignment.Duration <= 0 {
-		return testplan.WorkerResult{}, errors.New("Duration is invalid")
+		return testplan.WorkerResult{}, errors.New("duration is invalid")
 	}
 
 	if g.assignment.Concurrency <= 0 {
-		return testplan.WorkerResult{}, errors.New("Concurrency is invalid")
+		return testplan.WorkerResult{}, errors.New("concurrency is invalid")
 	}
 
 	collector := Collector{}
