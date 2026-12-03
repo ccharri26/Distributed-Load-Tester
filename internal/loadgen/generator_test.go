@@ -282,12 +282,12 @@ func TestGeneratorRunTest_InvalidSpec(t *testing.T) {
 		{
 			name:     "zero duration",
 			testSpec: testplan.WorkerAssignment{WorkerRPS: 1, Duration: testplan.Duration{}.Duration},
-			wantErr:  "Duration is invalid",
+			wantErr:  "duration is invalid",
 		},
 		{
 			name:     "negative duration",
 			testSpec: testplan.WorkerAssignment{WorkerRPS: 1, Duration: testplan.Duration{Duration: -time.Second}.Duration},
-			wantErr:  "Duration is invalid",
+			wantErr:  "duration is invalid",
 		},
 	}
 
