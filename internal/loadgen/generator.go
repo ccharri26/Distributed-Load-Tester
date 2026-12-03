@@ -167,7 +167,8 @@ func (g *Generator) SendRequest(ctx context.Context) RequestResult {
 			Duration: time.Since(start),
 		}
 	}
-	defer response.Body.Close()
+
+	defer func() { _ = response.Body.Close() }()
 
 	_, err = io.Copy(io.Discard, response.Body)
 	if err != nil {

@@ -58,15 +58,15 @@ func readAssignment() (testplan.WorkerAssignment, error) {
 	}
 
 	if assignment.TargetUrl == "" {
-		return assignment, fmt.Errorf("Target url is required")
+		return assignment, fmt.Errorf("target url is required")
 	}
 
 	if assignment.WorkerRPS <= 0 {
-		return assignment, fmt.Errorf("Worker RPS must be positive")
+		return assignment, fmt.Errorf("worker RPS must be positive")
 	}
 
 	if assignment.Duration <= 0 {
-		return assignment, fmt.Errorf("Duration must be positive")
+		return assignment, fmt.Errorf("duration must be positive")
 	}
 
 	return assignment, nil
