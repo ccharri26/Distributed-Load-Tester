@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -564,6 +565,80 @@ func TestGeneratorRunTest_RecordsResponsesCompletedAfterDeadlineAsLate(t *testin
 		result.testResult.AverageRequestDuration != 0 ||
 		result.testResult.P50 != 0 || result.testResult.P95 != 0 || result.testResult.P99 != 0 {
 		t.Errorf("late responses should not contribute to latency metrics: %+v", result.testResult)
+	}
+}
+
+func TestGeneratorRunTest_SkipsQueuedJobsAfterDeadline(t *testing.T) {
+	releaseRequests := make(chan struct{})
+	requestStarted := make(chan struct{}, 1)
+	var serverRequests atomic.Int32
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		serverRequests.Add(1)
+		select {
+		case requestStarted <- struct{}{}:
+		default:
+		}
+		<-releaseRequests
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer server.Close()
+
+	// Concurrency is 1 while WorkerRPS is 100 over 80ms, so the scheduler
+	// buffers multiple jobs before the single worker finishes the first request.
+	g := NewGenerator(testplan.WorkerAssignment{
+		TargetUrl:   server.URL,
+		Method:      http.MethodGet,
+		WorkerRPS:   100,
+		Duration:    80 * time.Millisecond,
+		Concurrency: 1,
+	}, server.Client())
+
+	resultCh := make(chan struct {
+		testResult testplan.WorkerResult
+		err        error
+	}, 1)
+
+	go func() {
+		testResult, err := g.RunTest(context.Background())
+		resultCh <- struct {
+			testResult testplan.WorkerResult
+			err        error
+		}{testResult: testResult, err: err}
+	}()
+
+	select {
+	case <-requestStarted:
+	case <-time.After(time.Second):
+		close(releaseRequests)
+		t.Fatal("timed out waiting for RunTest() to start a request")
+	}
+
+	// Wait past the 80ms test deadline before releasing the in-flight request.
+	time.Sleep(120 * time.Millisecond)
+	close(releaseRequests)
+
+	var result struct {
+		testResult testplan.WorkerResult
+		err        error
+	}
+	select {
+	case result = <-resultCh:
+	case <-time.After(time.Second):
+		t.Fatal("RunTest() did not return after in-flight request was released")
+	}
+
+	if result.err != nil {
+		t.Fatalf("RunTest() error = %v, want nil", result.err)
+	}
+	if got := serverRequests.Load(); got != 1 {
+		t.Errorf("server received %d requests, want 1 (queued jobs should be skipped after deadline)", got)
+	}
+	if result.testResult.StartedRequests != 1 {
+		t.Errorf("StartedRequests = %d, want 1", result.testResult.StartedRequests)
+	}
+	if result.testResult.LateCompletedRequests != 1 {
+		t.Errorf("LateCompletedRequests = %d, want 1", result.testResult.LateCompletedRequests)
 	}
 }
 

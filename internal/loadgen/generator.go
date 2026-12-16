@@ -84,15 +84,19 @@ func (g *Generator) RunTest(ctx context.Context) (testplan.WorkerResult, error) 
 
 			for {
 				select {
-				case <-ctx.Done(): // context cancelled
+				case <-ctx.Done():
 					return
 
 				case _, ok := <-jobs:
-					if !ok { // jobs are finished
+					if !ok {
 						return
 					}
 
 					if ctx.Err() != nil {
+						return
+					}
+
+					if !time.Now().Before(deadlineAt) {
 						return
 					}
 
