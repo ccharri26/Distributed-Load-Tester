@@ -43,6 +43,7 @@ func (c *Collector) RecordResult(result RequestResult) {
 	}
 }
 
+// Consider handling late successful and failed requests differently from on time requests
 func (c *Collector) RecordLateResult(result RequestResult) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
