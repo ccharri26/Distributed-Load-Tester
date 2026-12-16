@@ -8,7 +8,7 @@ import (
 	"os"
 	"sync"
 
-	"github.com/ccharri26/Distributed-Load-Tester/internal/spec"
+	"github.com/ccharri26/Distributed-Load-Tester/internal/testplan"
 )
 
 type Orchestrator struct {
@@ -20,7 +20,7 @@ func New(provisioner WorkerProvisioner) Orchestrator {
 }
 
 // LoadTestSpec reads a JSON file and uses shared test spec package to validate
-func (Orchestrator) LoadTestSpec(ctx context.Context, path string) (*spec.TestSpec, error) {
+func (Orchestrator) LoadTestSpec(ctx context.Context, path string) (*testplan.Spec, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -29,22 +29,22 @@ func (Orchestrator) LoadTestSpec(ctx context.Context, path string) (*spec.TestSp
 	if err != nil {
 		return nil, fmt.Errorf("read test spec %q: %w", path, err)
 	}
-	return spec.Parse(data)
+	return testplan.Parse(data)
 }
 
 // CreateWorkerAssignments - distributes the RPS evenly with remainder given to the earliest created workers
-func (Orchestrator) CreateWorkerAssignments(testSpec spec.TestSpec) ([]WorkerAssignment, error) {
+func (Orchestrator) CreateWorkerAssignments(testSpec testplan.Spec) ([]testplan.WorkerAssignment, error) {
 	if err := testSpec.Validate(); err != nil {
 		return nil, err
 	}
 
-	assignments := make([]WorkerAssignment, testSpec.Workers)
-	if testSpec.RPS < testSpec.Workers {
+	assignments := make([]testplan.WorkerAssignment, testSpec.NumberOfWorkers)
+	if testSpec.RPS < testSpec.NumberOfWorkers {
 		return nil, fmt.Errorf("RPS must be greater than the number of workers")
 	} // log error for now but possibly find a better way to handle this case
 	// Possibly if the RPS is less than the number of workers, default to one worker?
-	baseRPS := testSpec.RPS / testSpec.Workers
-	remainder := testSpec.RPS % testSpec.Workers
+	baseRPS := testSpec.RPS / testSpec.NumberOfWorkers
+	remainder := testSpec.RPS % testSpec.NumberOfWorkers
 
 	for index := range assignments {
 		workerRPS := baseRPS
@@ -54,7 +54,7 @@ func (Orchestrator) CreateWorkerAssignments(testSpec spec.TestSpec) ([]WorkerAss
 
 		workerSpec := testSpec
 		workerSpec.RPS = workerRPS
-		assignments[index] = WorkerAssignment{
+		assignments[index] = testplan.WorkerAssignment{
 			WorkerID:    fmt.Sprintf("worker-%d", index+1),
 			WorkerRPS:   workerSpec.RPS,
 			TargetUrl:   workerSpec.TargetURL,
@@ -69,7 +69,7 @@ func (Orchestrator) CreateWorkerAssignments(testSpec spec.TestSpec) ([]WorkerAss
 	return assignments, nil
 }
 
-func (o Orchestrator) Run(ctx context.Context, path string) ([]WorkerResult, error) {
+func (o Orchestrator) Run(ctx context.Context, path string) ([]testplan.WorkerResult, error) {
 
 	if o.provisioner == nil {
 		return nil, fmt.Errorf("worker provisioner is required")
@@ -85,7 +85,7 @@ func (o Orchestrator) Run(ctx context.Context, path string) ([]WorkerResult, err
 		return nil, err
 	}
 
-	results := make([]WorkerResult, len(assignments))
+	results := make([]testplan.WorkerResult, len(assignments))
 	workerErrors := make(chan error, len(assignments))
 
 	var wg sync.WaitGroup
@@ -93,7 +93,7 @@ func (o Orchestrator) Run(ctx context.Context, path string) ([]WorkerResult, err
 	for i, assignment := range assignments {
 		wg.Add(1)
 
-		go func(i int, assignment WorkerAssignment) {
+		go func(i int, assignment testplan.WorkerAssignment) {
 			defer wg.Done()
 
 			result, err := o.provisioner.RunWorker(ctx, assignment)

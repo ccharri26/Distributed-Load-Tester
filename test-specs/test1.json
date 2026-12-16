@@ -1,6 +1,6 @@
 {
   "id": "test-001",
-  "target_url": "https://example.com",
+  "target_url": "http://host.docker.internal:8080/",
   "method": "GET",
   "headers": {
     "Accept": "application/json"
