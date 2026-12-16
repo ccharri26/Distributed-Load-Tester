@@ -48,6 +48,10 @@ func (p *DockerProvisioner) RunWorker(ctx context.Context, assignment testplan.W
 				"LOAD_TEST_ASSIGNMENT=" + string(assignmentJSON),
 			},
 		},
+
+		HostConfig: &container.HostConfig{
+			ExtraHosts: []string{"host.docker.internal:host-gateway"},
+		},
 	})
 
 	if err != nil {
