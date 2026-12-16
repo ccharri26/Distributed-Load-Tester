@@ -36,7 +36,7 @@ func main() {
 	numberOfWorkers := flag.Int(
 		"number_of_workers",
 		10,
-		"Maximum concurrent requests",
+		"Number of worker containers",
 	)
 
 	flag.Parse()
