@@ -1,59 +1,27 @@
 package main
 
 import (
-	"flag"
-	"fmt"
+	"context"
 	"log"
 
-	"github.com/ccharri26/Distributed-Load-Tester/internal/testplan"
+	"github.com/ccharri26/Distributed-Load-Tester/internal/orchestrator"
+	"github.com/ccharri26/Distributed-Load-Tester/internal/provisioner"
 )
 
 func main() {
-	targetURL := flag.String(
-		"url",
-		"",
-		"Target URL to load test",
-	)
+	ctx := context.Background()
 
-	method := flag.String(
-		"method",
-		"GET",
-		"HTTP method",
-	)
-
-	rps := flag.Int(
-		"rps",
-		0,
-		"Requests per second",
-	)
-
-	duration := flag.Duration(
-		"duration",
-		0,
-		"How long to run the test",
-	)
-
-	numberOfWorkers := flag.Int(
-		"number_of_workers",
-		10,
-		"Number of worker containers",
-	)
-
-	flag.Parse()
-
-	testSpec := testplan.Spec{
-		TargetURL:       *targetURL,
-		Method:          *method,
-		RPS:             *rps,
-		Duration:        testplan.Duration{Duration: *duration},
-		NumberOfWorkers: *numberOfWorkers,
+	workerProvisioner, err := provisioner.NewDocker("load-tester-worker:test")
+	if err != nil {
+		log.Fatalf("failed to create Docker provisioner: %v", err)
 	}
 
-	testSpec.ApplyDefaults()
+	service := orchestrator.New(workerProvisioner)
 
-	if err := testSpec.Validate(); err != nil {
-		log.Fatal(err)
+	results, err := service.Run(ctx, "test-specs/test1.json")
+	if err != nil {
+		log.Fatalf("failed to run load test: %v", err)
 	}
 
-	fmt.Printf("%+v\n", testSpec)
+	log.Printf("Load test results: %+v", results)
 }
