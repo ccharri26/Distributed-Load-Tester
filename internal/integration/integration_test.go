@@ -212,7 +212,12 @@ func TestOrchestratorRun_ExecutesMultipleRealWorkers(t *testing.T) {
 }
 
 func TestDockerProvisionerRunWorker_ReportsFailedResponses(t *testing.T) {
+	count := 0
+	var mu sync.Mutex
 	server := newHostTestServer(t, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		mu.Lock()
+		count++
+		mu.Unlock()
 		w.WriteHeader(http.StatusServiceUnavailable)
 	}))
 	before := countWorkerContainers(t)
@@ -229,6 +234,11 @@ func TestDockerProvisionerRunWorker_ReportsFailedResponses(t *testing.T) {
 	if err != nil {
 		t.Fatalf("run worker: %v", err)
 	}
+	mu.Lock()
+	if count == 0 {
+		t.Fatalf("requests failed to reach server")
+	}
+	mu.Unlock()
 	if result.FailedRequests == 0 {
 		t.Fatalf("FailedRequests = 0, want failed HTTP responses: %+v", result)
 	}
