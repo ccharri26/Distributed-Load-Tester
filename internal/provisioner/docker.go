@@ -19,6 +19,8 @@ type DockerProvisioner struct {
 	client      client.APIClient
 }
 
+const WorkerContainerLabel = "com.ccharri26.distributed-load-tester.worker=true"
+
 func NewDocker(workerImage string) (*DockerProvisioner, error) {
 	dockerClient, err := client.New(
 		client.FromEnv,
@@ -46,6 +48,10 @@ func (p *DockerProvisioner) RunWorker(ctx context.Context, assignment testplan.W
 		Config: &container.Config{
 			Env: []string{
 				"LOAD_TEST_ASSIGNMENT=" + string(assignmentJSON),
+			},
+			Labels: map[string]string{
+				"com.ccharri26.distributed-load-tester.worker":    "true",
+				"com.ccharri26.distributed-load-tester.worker-id": assignment.WorkerID,
 			},
 		},
 

@@ -7,7 +7,7 @@ on:
     branches: [ main ]
 
 jobs:
-  build-and-test: 
+  unit-tests:
     runs-on: ubuntu-latest
     env: 
       GOTOOLCHAIN: local
@@ -36,5 +36,36 @@ jobs:
       - name: Build / Compile
         run: go build -v ./...
 
-      - name: Run Tests
+      - name: Run unit tests
         run: go test -v ./...
+
+  integration-tests:
+    runs-on: ubuntu-latest
+    env:
+      GOTOOLCHAIN: local
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Check Docker
+        shell: bash
+        run: docker version
+      - name: Build worker image
+        shell: bash
+        run: docker build -f dockerfile -t load-tester-worker:test .
+      - name: Run integration tests
+        shell: bash
+        run: go test -tags=integration -v ./internal/integration/...
+      - name: Verify worker containers were cleaned up
+        shell: bash
+        run: |
+          remaining=$(docker ps -aq --filter 'label=com.ccharri26.distributed-load-tester.worker=true')
+          if [ -n "$remaining" ]; then
+            echo "Worker containers remain after integration tests:"
+            docker ps -a --filter 'label=com.ccharri26.distributed-load-tester.worker=true'
+            exit 1
+          fi
