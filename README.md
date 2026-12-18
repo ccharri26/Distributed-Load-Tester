@@ -22,9 +22,11 @@ go test -tags=integration -c `
 & ".\.test-bin\integration.test.exe" "-test.v"
 ```
 
-Rebuild the Docker image when the Dockerfile or worker code changes. Rebuild
-the test executable when the integration-test code changes. Otherwise, rerun
-the final command only.
+Rebuild the Docker image when the Dockerfile, worker entrypoint, or its
+dependencies (such as `internal/loadgen` or `internal/testplan`) change. Rebuild
+the test executable when the integration-test code or any of its compiled
+dependencies (such as `internal/provisioner`, `internal/orchestrator`, or
+`internal/testplan`) change. Otherwise, rerun the final command only.
 
 The integration tests use a host HTTP server bound to IPv4 `0.0.0.0:0` and
 reach it from workers through `host.docker.internal`. IPv6 is intentionally
