@@ -1,0 +1,12 @@
+{
+  "id": "test-003",
+  "target_url": "http://host.docker.internal:8080/",
+  "method": "POST",
+  "body": {
+    "e2e": "true"
+  },
+  "duration": "30s",
+  "rps": 50,
+  "concurrency": 20,
+  "workers": 2
+}
