@@ -1,12 +1,12 @@
 {
-  "id": "test-001",
+  "id": "test-002",
   "target_url": "http://host.docker.internal:8080/",
   "method": "GET",
   "headers": {
     "Accept": "application/json"
   },
-  "duration": "30s",
-  "rps": 100,
-  "concurrency": 20,
+  "duration": "3s",
+  "rps": 10,
+  "concurrency": 2,
   "workers": 3
 }
