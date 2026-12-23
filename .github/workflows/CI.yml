@@ -69,3 +69,32 @@ jobs:
             docker ps -a --filter 'label=com.ccharri26.distributed-load-tester.worker=true'
             exit 1
           fi
+
+  e2e-tests:
+    runs-on: ubuntu-latest
+    env:
+      GOTOOLCHAIN: local
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Check Docker
+        shell: bash
+        run: docker version
+      - name: Run E2E tests
+        shell: bash
+        run: go test -tags=e2e -count=1 -v ./e2e/...
+      - name: Verify E2E containers were cleaned up
+        shell: bash
+        run: |
+          remaining_workers=$(docker ps -aq --filter 'label=com.ccharri26.distributed-load-tester.worker=true')
+          remaining_target=$(docker ps -aq --filter 'name=^/load-test-e2e-target$')
+          if [ -n "$remaining_workers" ] || [ -n "$remaining_target" ]; then
+            echo "Containers remain after E2E tests:"
+            docker ps -a
+            exit 1
+          fi
